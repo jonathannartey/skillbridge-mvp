@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Badges — SkillBridge</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="logo">SkillBridge</div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="courses.html">Courses</a>
+      <a href="dashboard.html">My Badges</a>
+      <a href="employer.html">For Employers</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>My Badges</h1>
+    <p class="page-subtitle">Here are the skills you have proven.</p>
+    <div id="badge-list" class="course-grid"></div>
+  </main>
+
+  <footer class="site-footer">
+    <p>SkillBridge — COSC 245 MVP Prototype | Data handled under Act 843</p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Render the earned badges
+    const list = document.getElementById("badge-list");
+    const progress = SkillBridge.getProgress();
+
+    if (progress.badges.length === 0) {
+      list.innerHTML = `<p>You haven't earned any badges yet. <a href="courses.html">Take a course</a> to earn your first badge!</p>`;
+    } else {
+      progress.badges.forEach(function (badgeTitle) {
+        const card = document.createElement("div");
+        card.className = "course-card";
+        card.innerHTML = `
+          <div class="badge-icon" style="margin: 0 0 12px 0;">✓</div>
+          <h2>${badgeTitle}</h2>
+          <p style="color: #059669; font-weight: 600;">Verified Skill</p>
+        `;
+        list.appendChild(card);
+      });
+    }
+  </script>
+</body>
+</html>
