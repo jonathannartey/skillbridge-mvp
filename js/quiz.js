@@ -1,5 +1,5 @@
 // Quiz logic: shows questions one at a time, scores them,
-// and generates a badge if the learner passes (3/5 or more).
+// and generates a badge + certificate if the learner passes (3/5 or more).
 
 const PASS_MARK = 3; // out of 5
 
@@ -105,27 +105,44 @@ function startQuiz(course) {
       }
       progress.quizScores[course.id] = score;
       SkillBridge.saveProgress(progress);
-    }
 
-    container.innerHTML = `
-      <div class="quiz-result">
-        <h1>${passed ? "🎉 You passed!" : "Not this time"}</h1>
-        <p class="result-score">You scored <strong>${score} out of ${total}</strong></p>
+      // Get the user's name for the certificate
+      const userName = localStorage.getItem("skillbridge_user") || "SkillBridge Learner";
 
-        ${passed ? `
-          <div class="badge-earned">
-            <div class="badge-icon">✓</div>
-            <p class="badge-label">Verified Skill Badge</p>
-            <p class="badge-title">${course.title}</p>
+      container.innerHTML = `
+        <div class="quiz-result">
+          <h1>🎉 You passed!</h1>
+          
+          <!-- The Certificate -->
+          <div class="certificate" id="certificate">
+            <h2>Certificate of Completion</h2>
+            <p>This is to certify that</p>
+            <h1 style="color: #2563eb; margin: 10px 0;">${userName}</h1>
+            <p>has successfully completed the course</p>
+            <h2 style="margin: 10px 0;">${course.title}</h2>
+            <p>and earned a Verified Skill Badge.</p>
+            <div style="margin-top: 20px; font-size: 0.8rem; color: #6b7280;">
+              Score: ${score}/5 | Date: ${new Date().toLocaleDateString()}
+            </div>
           </div>
-          <p class="result-message">Your badge has been added to your dashboard. Employers can now see it.</p>
-          <a href="dashboard.html" class="btn btn-primary">View My Badges</a>
-        ` : `
+
+          <div style="margin-top: 24px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+            <button onclick="window.print()" class="btn btn-primary">Download / Print Certificate</button>
+            <a href="dashboard.html" class="btn btn-secondary">View My Badges</a>
+          </div>
+        </div>
+      `;
+    } else {
+      // Failed the quiz
+      container.innerHTML = `
+        <div class="quiz-result">
+          <h1>Not this time</h1>
+          <p class="result-score">You scored <strong>${score} out of ${total}</strong></p>
           <p class="result-message">You need ${PASS_MARK} out of ${total} to earn the badge. Review the course and try again.</p>
-          <a href="quiz.html?course=${course.id}" class="btn btn-primary">Try Again</a>
+          <a href="watch.html?course=${course.id}" class="btn btn-primary">Watch Video Again</a>
           <a href="courses.html" class="btn btn-secondary">Back to Courses</a>
-        `}
-      </div>
-    `;
+        </div>
+      `;
+    }
   }
 }
