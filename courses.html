@@ -45,7 +45,9 @@
         <p class="duration">⏱ ${course.duration}</p>
         ${done
           ? '<span class="badge-done">Completed ✓</span>'
-          : `<a href="quiz.html?course=${course.id}" class="btn btn-primary">Start</a>`}
+          : `<a href="watch.html?course=${course.id}" class="btn btn-primary">Start</a>
+
+`}
       `;
       list.appendChild(card);
     });

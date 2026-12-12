@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Watch Course — SkillBridge</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="logo">SkillBridge</div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="courses.html">Courses</a>
+      <a href="dashboard.html">My Badges</a>
+      <a href="employer.html">For Employers</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div id="video-container">
+      <!-- Video and content goes here -->
+    </div>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const courseId = params.get("course");
+    const course = COURSES.find(c => c.id === courseId);
+    const container = document.getElementById("video-container");
+
+    if (!course) {
+      container.innerHTML = "<h1>Course not found</h1>";
+    } else {
+      container.innerHTML = `
+        <h1>${course.title}</h1>
+        <p style="margin-bottom: 20px;">Watch the short lesson below before taking the quiz.</p>
+        
+        <!-- Placeholder Video Player -->
+        <div class="video-wrapper">
+          <div class="video-placeholder">
+            <p>▶ Video Lesson Placeholder</p>
+            <small>(In a real app, the course video would play here)</small>
+          </div>
+        </div>
+
+        <div class="lesson-notes">
+          <h3>Key points covered:</h3>
+          <ul>${course.lessons.map(l => `<li>${l}</li>`).join("")}</ul>
+        </div>
+
+        <a href="quiz.html?course=${course.id}" class="btn btn-primary" style="margin-top: 20px;">I have watched this — Take Quiz</a>
+      `;
+    }
+  </script>
+</body>
+</html>
