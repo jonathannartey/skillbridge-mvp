@@ -19,34 +19,78 @@
 
   <main class="page">
     <h1>My Badges</h1>
-    <p class="page-subtitle">Here are the skills you have proven.</p>
-    <div id="badge-list" class="course-grid"></div>
+    <p class="page-subtitle" id="user-greeting">Here are the skills you have proven.</p>
+    <div id="badge-list" class="course-grid">Loading...</div>
+
+    <div style="margin-top: 40px; text-align: center;">
+      <button onclick="deleteMyData()" class="btn btn-secondary" style="background: #fee2e2; color: #dc2626; border-color: #dc2626;">
+        Delete My Data
+      </button>
+    </div>
   </main>
 
   <footer class="site-footer">
     <p>SkillBridge — COSC 245 MVP Prototype | Data handled under Act 843</p>
   </footer>
 
-  <script src="js/data.js"></script>
-  <script src="js/app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase.js"></script>
   <script>
-    // Render the earned badges
     const list = document.getElementById("badge-list");
-    const progress = SkillBridge.getProgress();
+    const greeting = document.getElementById("user-greeting");
 
-    if (progress.badges.length === 0) {
-      list.innerHTML = `<p>You haven't earned any badges yet. <a href="courses.html">Take a course</a> to earn your first badge!</p>`;
-    } else {
-      progress.badges.forEach(function (badgeTitle) {
+    auth.onAuthStateChanged(async function (user) {
+      if (!user) {
+        list.innerHTML = `<p>Please <a href="login.html">log in</a> to see your badges.</p>`;
+        return;
+      }
+
+      const userDoc = await db.collection("users").doc(user.uid).get();
+      const userName = userDoc.exists ? userDoc.data().name : "Learner";
+      greeting.textContent = "Welcome, " + userName + "! Here are the skills you have proven.";
+
+      const snapshot = await db.collection("badges")
+        .where("userId", "==", user.uid)
+        .get();
+
+      if (snapshot.empty) {
+        list.innerHTML = `<p>You haven't earned any badges yet. <a href="courses.html">Take a course</a> to earn your first badge!</p>`;
+        return;
+      }
+
+      list.innerHTML = "";
+      snapshot.forEach(function (doc) {
+        const data = doc.data();
         const card = document.createElement("div");
         card.className = "course-card";
         card.innerHTML = `
           <div class="badge-icon" style="margin: 0 0 12px 0;">✓</div>
-          <h2>${badgeTitle}</h2>
-          <p style="color: #059669; font-weight: 600;">Verified Skill</p>
+          <h2>${data.courseTitle}</h2>
+          <p style="color: #059669; font-weight: 600;">Verified Skill — Score ${data.score}/${data.total}</p>
         `;
         list.appendChild(card);
       });
+    });
+
+    async function deleteMyData() {
+      const user = auth.currentUser;
+      if (!user) return;
+      if (!confirm("This will delete all your badges and account data. Continue?")) return;
+
+      try {
+        const snapshot = await db.collection("badges").where("userId", "==", user.uid).get();
+        const batch = db.batch();
+        snapshot.forEach(function (doc) { batch.delete(doc.ref); });
+        batch.delete(db.collection("users").doc(user.uid));
+        await batch.commit();
+        await user.delete();
+        alert("Your data has been deleted.");
+        window.location.href = "index.html";
+      } catch (err) {
+        alert("Error deleting data: " + err.message);
+      }
     }
   </script>
 </body>
