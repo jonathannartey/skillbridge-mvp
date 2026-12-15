@@ -1,7 +1,4 @@
-// Quiz logic: shows questions one at a time, scores them,
-// and generates a badge + certificate if the learner passes (3/5 or more).
-
-const PASS_MARK = 3; // out of 5
+const PASS_MARK = 3;
 
 const params = new URLSearchParams(window.location.search);
 const courseId = params.get("course");
@@ -87,21 +84,37 @@ function startQuiz(course) {
     }, 1200);
   }
 
-  function showResult() {
+  async function showResult() {
     const passed = score >= PASS_MARK;
 
     if (passed) {
-      const progress = SkillBridge.getProgress();
-      if (!progress.completedCourses.includes(course.id)) {
-        progress.completedCourses.push(course.id);
-      }
-      if (!progress.badges.includes(course.title)) {
-        progress.badges.push(course.title);
-      }
-      progress.quizScores[course.id] = score;
-      SkillBridge.saveProgress(progress);
+      const user = auth.currentUser;
+      let userName = "SkillBridge Learner";
 
-      const userName = localStorage.getItem("skillbridge_user") || "SkillBridge Learner";
+      if (user) {
+        try {
+          const userDoc = await db.collection("users").doc(user.uid).get();
+          if (userDoc.exists && userDoc.data().name) {
+            userName = userDoc.data().name;
+          }
+        } catch (e) {
+          console.error("Could not fetch user name:", e);
+        }
+
+        try {
+          await db.collection("badges").add({
+            userId: user.uid,
+            userName: userName,
+            courseId: course.id,
+            courseTitle: course.title,
+            score: score,
+            total: total,
+            earnedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        } catch (e) {
+          console.error("Could not save badge:", e);
+        }
+      }
 
       container.innerHTML = `
         <div class="quiz-result">
@@ -115,7 +128,7 @@ function startQuiz(course) {
             <h2 style="margin: 10px 0;">${course.title}</h2>
             <p>and earned a Verified Skill Badge.</p>
             <div style="margin-top: 20px; font-size: 0.8rem; color: #6b7280;">
-              Score: ${score}/5 | Date: ${new Date().toLocaleDateString()}
+              Score: ${score}/${total} | Date: ${new Date().toLocaleDateString()}
             </div>
           </div>
 
@@ -132,7 +145,7 @@ function startQuiz(course) {
           <h1>Not this time</h1>
           <p class="result-score">You scored <strong>${score} out of ${total}</strong></p>
           <p class="result-message">You need ${PASS_MARK} out of ${total} to earn the badge. Review the course and try again.</p>
-          <a href="watch.html?course=${course.id}" class="btn btn-primary">Watch Video Again</a>
+          <a href="watch.html?course=${course.id}" class="btn btn-primary">Watch Lesson Again</a>
           <a href="courses.html" class="btn btn-secondary">Back to Courses</a>
         </div>
       `;
