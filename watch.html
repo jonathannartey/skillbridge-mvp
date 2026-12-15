@@ -5,6 +5,62 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Watch Course — SkillBridge</title>
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    .lesson-player {
+      background: #0f172a;
+      color: #fff;
+      border-radius: 12px;
+      padding: 32px 24px;
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .lesson-player .slide-text {
+      font-size: 1.25rem;
+      font-weight: 500;
+      max-width: 600px;
+      line-height: 1.5;
+      margin-bottom: 24px;
+      min-height: 60px;
+    }
+    .lesson-player .progress-bar {
+      width: 80%;
+      height: 8px;
+      background: #334155;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .lesson-player .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #38bdf8;
+      transition: width 0.2s linear;
+    }
+    .lesson-player .timer {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 20px;
+    }
+    .lesson-player .play-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lesson-player .play-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  </style>
 </head>
 <body>
   <header class="site-header">
@@ -18,9 +74,7 @@
   </header>
 
   <main class="page">
-    <div id="video-container">
-      <!-- Video and content goes here -->
-    </div>
+    <div id="video-container"></div>
   </main>
 
   <script src="js/data.js"></script>
@@ -28,31 +82,92 @@
   <script>
     const params = new URLSearchParams(window.location.search);
     const courseId = params.get("course");
-    const course = COURSES.find(c => c.id === courseId);
+    const course = COURSES.find(function(c) { return c.id === courseId; });
     const container = document.getElementById("video-container");
 
     if (!course) {
-      container.innerHTML = "<h1>Course not found</h1>";
+      container.innerHTML = "<h1>Course not found</h1><p><a href='courses.html'>Back to courses</a></p>";
     } else {
       container.innerHTML = `
         <h1>${course.title}</h1>
         <p style="margin-bottom: 20px;">Watch the short lesson below before taking the quiz.</p>
-        
-        <!-- Placeholder Video Player -->
-        <div class="video-wrapper">
-          <div class="video-placeholder">
-            <p>▶ Video Lesson Placeholder</p>
-            <small>(In a real app, the course video would play here)</small>
+
+        <div class="lesson-player" id="lesson-player">
+          <div class="slide-text" id="slide-text">Click "Play Lesson" to begin</div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
           </div>
+          <div class="timer" id="timer">0:00 / 0:15</div>
+          <button class="play-btn" id="play-btn">▶ Play Lesson</button>
         </div>
 
         <div class="lesson-notes">
           <h3>Key points covered:</h3>
-          <ul>${course.lessons.map(l => `<li>${l}</li>`).join("")}</ul>
+          <ul>${course.lessons.map(function(l) { return "<li>" + l + "</li>"; }).join("")}</ul>
         </div>
 
-        <a href="quiz.html?course=${course.id}" class="btn btn-primary" style="margin-top: 20px;">I have watched this — Take Quiz</a>
+        <button id="take-quiz-btn" class="btn btn-primary" style="margin-top: 20px;" disabled>
+          Watch the lesson to unlock the quiz
+        </button>
+
+        <p style="margin-top: 12px; font-size: 0.85rem;">
+          <a href="#" id="fallback-link" style="color: #6b7280;">Lesson not playing? Click here to unlock</a>
+        </p>
       `;
+
+      const playBtn = document.getElementById("play-btn");
+      const slideText = document.getElementById("slide-text");
+      const progressFill = document.getElementById("progress-fill");
+      const timerEl = document.getElementById("timer");
+      const takeQuizBtn = document.getElementById("take-quiz-btn");
+      const fallbackLink = document.getElementById("fallback-link");
+
+      let isPlaying = false;
+      let seconds = 0;
+      const TOTAL_SECONDS = 15;
+      const lessons = course.lessons;
+      let interval = null;
+
+      function unlockQuiz(e) {
+        if (e) e.preventDefault();
+        takeQuizBtn.disabled = false;
+        takeQuizBtn.textContent = "I have watched this — Take Quiz";
+        takeQuizBtn.onclick = function () {
+          window.location.href = "quiz.html?course=" + course.id;
+        };
+      }
+
+      playBtn.addEventListener("click", function () {
+        if (isPlaying) return;
+        isPlaying = true;
+        playBtn.disabled = true;
+        playBtn.textContent = "Playing...";
+        seconds = 0;
+
+        interval = setInterval(function () {
+          seconds++;
+          const percent = Math.min((seconds / TOTAL_SECONDS) * 100, 100);
+          progressFill.style.width = percent + "%";
+          timerEl.textContent = "0:" + String(seconds).padStart(2, "0") + " / 0:15";
+
+          if (seconds === 1) slideText.textContent = lessons[0];
+          if (seconds === 5) slideText.textContent = lessons[1] || lessons[0];
+          if (seconds === 10) slideText.textContent = lessons[2] || lessons[0];
+
+          if (seconds >= TOTAL_SECONDS) {
+            clearInterval(interval);
+            slideText.textContent = "Lesson complete ✓";
+            playBtn.textContent = "Lesson Finished";
+            unlockQuiz();
+          }
+        }, 1000);
+      });
+
+      fallbackLink.addEventListener("click", function(e) {
+        unlockQuiz(e);
+        slideText.textContent = "Lesson unlocked";
+        progressFill.style.width = "100%";
+      });
     }
   </script>
 </body>
