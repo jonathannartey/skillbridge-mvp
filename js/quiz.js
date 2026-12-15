@@ -3,7 +3,6 @@
 
 const PASS_MARK = 3; // out of 5
 
-// Read which course from the URL (?course=data-entry)
 const params = new URLSearchParams(window.location.search);
 const courseId = params.get("course");
 const course = COURSES.find(function (c) { return c.id === courseId; });
@@ -50,7 +49,6 @@ function startQuiz(course) {
       <p id="quiz-feedback" class="quiz-feedback"></p>
     `;
 
-    // Attach click handlers to the option buttons
     document.querySelectorAll(".option-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         handleAnswer(parseInt(btn.dataset.index), btn);
@@ -62,7 +60,6 @@ function startQuiz(course) {
     const q = course.quiz[currentQuestion];
     const correct = selectedIndex === q.answer;
 
-    // Disable all buttons after answering
     document.querySelectorAll(".option-btn").forEach(function (b) {
       b.disabled = true;
       if (parseInt(b.dataset.index) === q.answer) {
@@ -80,7 +77,6 @@ function startQuiz(course) {
     feedback.textContent = correct ? "✓ Correct!" : "✗ Not quite — the correct answer is highlighted.";
     feedback.className = "quiz-feedback " + (correct ? "feedback-correct" : "feedback-wrong");
 
-    // Wait a moment, then move on
     setTimeout(function () {
       currentQuestion++;
       if (currentQuestion < total) {
@@ -95,7 +91,6 @@ function startQuiz(course) {
     const passed = score >= PASS_MARK;
 
     if (passed) {
-      // Save the badge to localStorage
       const progress = SkillBridge.getProgress();
       if (!progress.completedCourses.includes(course.id)) {
         progress.completedCourses.push(course.id);
@@ -106,14 +101,12 @@ function startQuiz(course) {
       progress.quizScores[course.id] = score;
       SkillBridge.saveProgress(progress);
 
-      // Get the user's name for the certificate
       const userName = localStorage.getItem("skillbridge_user") || "SkillBridge Learner";
 
       container.innerHTML = `
         <div class="quiz-result">
           <h1>🎉 You passed!</h1>
           
-          <!-- The Certificate -->
           <div class="certificate" id="certificate">
             <h2>Certificate of Completion</h2>
             <p>This is to certify that</p>
@@ -128,12 +121,12 @@ function startQuiz(course) {
 
           <div style="margin-top: 24px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
             <button onclick="window.print()" class="btn btn-primary">Download / Print Certificate</button>
+            <button onclick="shareCertificate('${userName}', '${course.title}')" class="btn btn-secondary">Share Certificate</button>
             <a href="dashboard.html" class="btn btn-secondary">View My Badges</a>
           </div>
         </div>
       `;
     } else {
-      // Failed the quiz
       container.innerHTML = `
         <div class="quiz-result">
           <h1>Not this time</h1>
@@ -144,5 +137,19 @@ function startQuiz(course) {
         </div>
       `;
     }
+  }
+}
+
+function shareCertificate(name, courseTitle) {
+  const text = `${name} just earned a verified SkillBridge badge in ${courseTitle}!`;
+  if (navigator.share) {
+    navigator.share({
+      title: "SkillBridge Certificate",
+      text: text,
+      url: window.location.origin + "/dashboard.html"
+    }).catch(function () {});
+  } else {
+    navigator.clipboard.writeText(text + " — " + window.location.origin);
+    alert("Certificate text copied to clipboard! Paste it in WhatsApp or email.");
   }
 }
